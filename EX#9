@@ -1,0 +1,157 @@
+#include <chrono>
+#include <cstdlib>
+#include <iostream>
+#include <limits>
+#include <string>
+#include <thread>
+ 
+class TicTacToe {
+public:
+    TicTacToe();
+    void play();
+ 
+private:
+    static const int kSize = 9;
+ 
+    char board_[kSize];
+    int current_player_;  // 1 or 2
+ 
+    void clearScreen() const;
+    void drawBoard() const;
+    char cellText(int index) const;
+    char currentMark() const;
+    bool readMove(int &index);
+    bool hasWinner() const;
+    bool isFull() const;
+    void switchPlayer();
+};
+ 
+TicTacToe::TicTacToe() : current_player_(1) {
+    for (int i = 0; i < kSize; ++i) {
+        board_[i] = ' ';
+    }
+}
+ 
+void TicTacToe::clearScreen() const {
+#ifdef _WIN32
+    std::system("cls");
+#else
+    std::system("clear");
+#endif
+}
+ 
+char TicTacToe::cellText(int index) const {
+    // 空格子顯示編號，已下過的格子顯示 X 或 O
+    if (board_[index] == ' ') {
+        return static_cast<char>('1' + index);
+    }
+    return board_[index];
+}
+ 
+void TicTacToe::drawBoard() const {
+    const std::string kBar = "█";
+    const std::string kLine = "███████████████";
+ 
+    clearScreen();
+    std::cout << "-- Tic Tac Toe -- CSIE@CGU\n";
+    std::cout << "Player 1 (X)  -  Player 2 (O)\n\n";
+ 
+    for (int row = 0; row < 3; ++row) {
+        int base = row * 3;
+        std::cout << "    " << kBar << "   " << kBar << "\n";
+        std::cout << "  " << cellText(base) << " " << kBar << " "
+                  << cellText(base + 1) << " " << kBar << " "
+                  << cellText(base + 2) << "\n";
+        std::cout << "    " << kBar << "   " << kBar << "\n";
+        if (row < 2) {
+            std::cout << kLine << "\n";
+        }
+    }
+    std::cout << "\n";
+}
+ 
+char TicTacToe::currentMark() const {
+    return (current_player_ == 1) ? 'X' : 'O';
+}
+ 
+bool TicTacToe::readMove(int &index) {
+    int number = 0;
+ 
+    std::cout << "Player " << current_player_ << ", 請輸入『1~9』的數字：";
+    if (!(std::cin >> number)) {
+        if (std::cin.eof()) {
+            std::exit(0);
+        }
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        return false;
+    }
+    if (number < 1 || number > 9 || board_[number - 1] != ' ') {
+        return false;
+    }
+    index = number - 1;
+    return true;
+}
+ 
+bool TicTacToe::hasWinner() const {
+    static const int kLines[8][3] = {
+        {0, 1, 2}, {3, 4, 5}, {6, 7, 8},  // 橫
+        {0, 3, 6}, {1, 4, 7}, {2, 5, 8},  // 直
+        {0, 4, 8}, {2, 4, 6}              // 斜
+    };
+ 
+    for (const auto &line : kLines) {
+        char mark = board_[line[0]];
+        if (mark != ' ' && mark == board_[line[1]] &&
+            mark == board_[line[2]]) {
+            return true;
+        }
+    }
+    return false;
+}
+ 
+bool TicTacToe::isFull() const {
+    for (int i = 0; i < kSize; ++i) {
+        if (board_[i] == ' ') {
+            return false;
+        }
+    }
+    return true;
+}
+ 
+void TicTacToe::switchPlayer() {
+    current_player_ = (current_player_ == 1) ? 2 : 1;
+}
+ 
+void TicTacToe::play() {
+    while (true) {
+        drawBoard();
+ 
+        int index = 0;
+        if (!readMove(index)) {
+            std::cout << "請重新輸入下一步\n";
+            std::this_thread::sleep_for(std::chrono::seconds(1));
+            continue;
+        }
+        board_[index] = currentMark();
+ 
+        if (hasWinner()) {
+            drawBoard();
+            std::cout << "==>Player " << current_player_ << " win\n";
+            return;
+        }
+        if (isFull()) {
+            drawBoard();
+            std::cout << "==>Game draw\n";
+            return;
+        }
+        switchPlayer();
+    }
+}
+ 
+int main() {
+    TicTacToe game;
+    game.play();
+    return 0;
+}
+ 
